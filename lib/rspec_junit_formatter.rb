@@ -31,8 +31,8 @@ private
     output << %{ value="#{escape(RSpec.configuration.seed.to_s)}"}
     output << %{/>\n}
     output << %{</properties>\n}
-    xml_dump_examples
     xml_dump_failing_tests_summary
+    xml_dump_examples
     output << %{</testsuite>\n}
   end
 
