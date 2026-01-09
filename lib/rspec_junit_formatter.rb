@@ -31,8 +31,8 @@ private
     output << %{ value="#{escape(RSpec.configuration.seed.to_s)}"}
     output << %{/>\n}
     output << %{</properties>\n}
-    xml_dump_failing_tests_summary
     xml_dump_examples
+    xml_dump_failing_tests_summary
     output << %{</testsuite>\n}
   end
 
@@ -54,25 +54,9 @@ private
       end
     end.sort
 
-    output << %{<testcase}
-    output << %{ classname="rspec.summary"}
-    output << %{ name="⚠️ FAILING TEST FILES - Copy/Paste to Run Locally"}
-    output << %{ time="0"}
-    output << %{>}
     output << %{<system-out>}
-    output << escape("=" * 80)
-    output << escape("\nFAILING TESTS (#{failing_examples.size} tests in #{failing_by_file.size} files)\n")
-    output << escape("=" * 80)
-    output << escape("\n\nCopy and paste to run all failing tests:\n\n")
-    output << escape("  #{formatted_files.join(' ')}\n\n")
-    output << escape("Or run each file individually:\n\n")
-    formatted_files.each do |file|
-      output << escape("  #{file}\n")
-    end
-    output << escape("\n")
-    output << escape("=" * 80)
-    output << %{</system-out>}
-    output << %{</testcase>\n}
+    output << escape("#{formatted_files.join(' ')}")
+    output << %{</system-out>\n}
   end
 
   def line_number_for(example)
