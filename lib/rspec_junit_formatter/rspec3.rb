@@ -141,6 +141,10 @@ private
   def stderr_for(example_notification)
     example_notification.example.metadata[:stderr]
   end
+
+  def example_location_for(notification)
+    notification.example.metadata[:location]
+  end
 end
 
 # rspec-core 3.0.x forgot to mark this as a module function which causes:

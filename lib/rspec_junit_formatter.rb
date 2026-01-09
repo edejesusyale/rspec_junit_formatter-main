@@ -31,27 +31,60 @@ private
     output << %{ value="#{escape(RSpec.configuration.seed.to_s)}"}
     output << %{/>\n}
     output << %{</properties>\n}
-    xml_dump_examples
     xml_dump_failing_tests_summary
+    xml_dump_examples
     output << %{</testsuite>\n}
   end
 
   def xml_dump_failing_tests_summary
-    failing_files = examples.select { |example| result_of(example) == :failed }
-                           .map { |example| example_group_file_path_for(example) }
-                           .uniq
-                           .sort
+    failing_examples = examples.select { |example| result_of(example) == :failed }
 
-    if failing_files.any?
-      output << %{<system-out>}
-      output << escape("=" * 80)
-      output << escape("\nFAILING TEST FILES (#{failing_files.size})\n")
-      output << escape("=" * 80)
-      output << escape("\n\nCopy and run these failing tests locally:\n\n")
-      output << escape("  #{failing_files.join(' ')}\n\n")
-      output << escape("=" * 80)
-      output << %{</system-out>}
+    return if failing_examples.empty?
+
+    # Group failing examples by file path and collect line numbers
+    failing_by_file = failing_examples.group_by { |example| example_group_file_path_for(example) }
+
+    # Format as file:line1:line2:line3 for RSpec
+    formatted_files = failing_by_file.map do |file, file_examples|
+      line_numbers = file_examples.map { |example| line_number_for(example) }.compact.sort
+      if line_numbers.any?
+        "#{file}:#{line_numbers.join(':')}"
+      else
+        file
+      end
+    end.sort
+
+    output << %{<testcase}
+    output << %{ classname="rspec.summary"}
+    output << %{ name="⚠️ FAILING TEST FILES - Copy/Paste to Run Locally"}
+    output << %{ time="0"}
+    output << %{>}
+    output << %{<system-out>}
+    output << escape("=" * 80)
+    output << escape("\nFAILING TESTS (#{failing_examples.size} tests in #{failing_by_file.size} files)\n")
+    output << escape("=" * 80)
+    output << escape("\n\nCopy and paste to run all failing tests:\n\n")
+    output << escape("  #{formatted_files.join(' ')}\n\n")
+    output << escape("Or run each file individually:\n\n")
+    formatted_files.each do |file|
+      output << escape("  #{file}\n")
     end
+    output << escape("\n")
+    output << escape("=" * 80)
+    output << %{</system-out>}
+    output << %{</testcase>\n}
+  end
+
+  def line_number_for(example)
+    # Get line number from example location (format: "./spec/file_spec.rb:123")
+    location = example_location_for(example)
+    location&.split(':')&.last&.to_i
+  end
+
+  def example_location_for(example)
+    # This method needs to be implemented in rspec2.rb and rspec3.rb
+    # since they have different ways to access the example
+    nil
   end
 
   def xml_dump_examples

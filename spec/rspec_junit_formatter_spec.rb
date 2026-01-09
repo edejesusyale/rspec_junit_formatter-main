@@ -46,12 +46,13 @@ describe RspecJunitFormatter do
   let(:doc) { Nokogiri::XML::Document.parse(formatter_output) }
 
   let(:testsuite) { doc.xpath("/testsuite").first }
-  let(:testcases) { doc.xpath("/testsuite/testcase") }
-  let(:successful_testcases) { doc.xpath("/testsuite/testcase[not(failure) and not(skipped)]") }
+  let(:testcases) { doc.xpath("/testsuite/testcase[not(@classname='rspec.summary')]") }
+  let(:successful_testcases) { doc.xpath("/testsuite/testcase[not(failure) and not(skipped) and not(@classname='rspec.summary')]") }
   let(:pending_testcases) { doc.xpath("/testsuite/testcase[skipped]") }
   let(:failed_testcases) { doc.xpath("/testsuite/testcase[failure]") }
   let(:shared_testcases) { doc.xpath("/testsuite/testcase[contains(@name, 'shared example')]") }
   let(:failed_shared_testcases) { doc.xpath("/testsuite/testcase[contains(@name, 'shared example')][failure]") }
+  let(:summary_testcase) { doc.xpath("/testsuite/testcase[@classname='rspec.summary']").first }
 
   # Combined into a single example so we don't have to re-run the example rspec
   # process over and over. (We need to change the parameters in later specs so
@@ -157,8 +158,15 @@ describe RspecJunitFormatter do
     expect(doc.xpath("//testcase[contains(@name, 'html')]").first[:name]).to eql(%{some example specs escapes <html tags='correctly' and="such &amp; such">})
 
     # it correctly captures stdout / stderr output
-    expect(doc.xpath("//testcase/system-out").text).to eql("Test\n")
-    expect(doc.xpath("//testcase/system-err").text).to eql("Bar\n")
+    expect(doc.xpath("//testcase[not(@classname='rspec.summary')]/system-out").text).to eql("Test\n")
+    expect(doc.xpath("//testcase[not(@classname='rspec.summary')]/system-err").text).to eql("Bar\n")
+
+    # it has a failing tests summary
+    expect(summary_testcase).not_to be_nil
+    expect(summary_testcase["name"]).to include("FAILING TEST FILES")
+    summary_output = summary_testcase.xpath("system-out").text
+    expect(summary_output).to include("FAILING TESTS")
+    expect(summary_output).to include("./spec/example_spec.rb:")
   end
 
   context "when $TEST_ENV_NUMBER is set" do

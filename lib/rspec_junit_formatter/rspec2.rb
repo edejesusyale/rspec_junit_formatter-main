@@ -83,4 +83,8 @@ private
   def stderr_for(example)
     example.metadata[:stderr]
   end
+
+  def example_location_for(example)
+    example.metadata[:location]
+  end
 end
